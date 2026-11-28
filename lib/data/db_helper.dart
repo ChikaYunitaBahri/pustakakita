@@ -1,109 +1,49 @@
-import 'package:path/path.dart';
+import 'dart:math';
 
-import 'package:sqflite/sqflite.dart';
+import 'package:cloud_firestore/cloud_firestore.dart';
+import 'package:firebase_auth/firebase_auth.dart';
 
 import '../models/peminjaman.dart';
 
- 
-
+/// Data peminjaman disimpan di Cloud Firestore: users/{uid}/loans/{id}
 class DbHelper {
-
   DbHelper._();
-
   static final DbHelper instance = DbHelper._();
-
-  static const _namaDb = 'pustakakita.db';
-
   static const tabel = 'loans';
 
-  Database? _db;
-
- 
-
-  Future<Database> get database async {
-
-    _db ??= await _buka();
-
-    return _db!;
-
+  CollectionReference<Map<String, dynamic>> get _koleksi {
+    final user = FirebaseAuth.instance.currentUser;
+    if (user == null) {
+      throw StateError('Pengguna belum login.');
+    }
+    return FirebaseFirestore.instance
+        .collection('users')
+        .doc(user.uid)
+        .collection(tabel);
   }
-
- 
-
-  Future<Database> _buka() async {
-
-    final path = join(await getDatabasesPath(), _namaDb);
-
-    return openDatabase(path, version: 1, onCreate: (db, version) async {
-
-      await db.execute('''
-
-        CREATE TABLE $tabel (
-
-          id INTEGER PRIMARY KEY AUTOINCREMENT,
-
-          user_id INTEGER NOT NULL DEFAULT 0,
-
-          book_id TEXT NOT NULL,
-
-          judul TEXT NOT NULL,
-
-          penulis TEXT NOT NULL,
-
-          kategori TEXT NOT NULL,
-
-          gambar TEXT,
-
-          tgl_pinjam TEXT NOT NULL,
-
-          tgl_jatuh_tempo TEXT NOT NULL,
-
-          tgl_kembali TEXT,
-
-          status TEXT NOT NULL
-
-        )
-
-      ''');
-
-    });
-
-  }
-
- 
 
   Future<int> tambah(Peminjaman p) async {
-
-    final map = p.toMap()..remove('id');
-
-    return (await database).insert(tabel, map);
-
+    // ID angka tetap dipakai karena notifikasi membutuhkannya.
+    final id = Random().nextInt(2000000000) + 1;
+    final data = p.toMap()..['id'] = id;
+    await _koleksi.doc('$id').set(data);
+    return id;
   }
-
- 
 
   Future<List<Peminjaman>> semua() async {
-
-    final rows = await (await database).query(tabel,
-
-        orderBy: 'tgl_pinjam DESC');
-
-    return rows.map(Peminjaman.fromMap).toList();
-
+    if (FirebaseAuth.instance.currentUser == null) return [];
+    final hasil =
+    await _koleksi.orderBy('tgl_pinjam', descending: true).get();
+    return hasil.docs.map((d) => Peminjaman.fromMap(d.data())).toList();
   }
 
- 
+  Future<int> ubah(int id, Map<String, Object?> nilai) async {
+    await _koleksi.doc('$id').update(nilai);
+    return 1;
+  }
 
-  Future<int> ubah(int id, Map<String, Object?> nilai) async =>
-
-      (await database).update(tabel, nilai,
-
-          where: 'id = ?', whereArgs: [id]);
-
- 
-
-  Future<int> hapus(int id) async =>
-
-      (await database).delete(tabel, where: 'id = ?', whereArgs: [id]);
-
+  Future<int> hapus(int id) async {
+    await _koleksi.doc('$id').delete();
+    return 1;
+  }
 }
