@@ -1,6 +1,6 @@
-
 import 'package:flutter/material.dart';
 import 'package:firebase_core/firebase_core.dart';
+import 'package:firebase_auth/firebase_auth.dart' show FirebaseAuth;
 import 'package:provider/provider.dart';
 import 'package:hive_ce_flutter/hive_flutter.dart';
 import 'package:path_provider/path_provider.dart';
@@ -38,20 +38,21 @@ Future<void> main() async {
     MultiProvider(
       providers: [
         ChangeNotifierProvider(
-          create: (_) => PeminjamanProvider()..muat(),
+          create: (_) {
+            final peminjaman = PeminjamanProvider();
+            // Muat ulang setiap login atau logout.
+            FirebaseAuth.instance
+                .authStateChanges()
+                .listen((_) => peminjaman.muat());
+            return peminjaman;
+          },
         ),
-        ChangeNotifierProvider(
-          create: (_) => AuthProvider()..muat(),
-        ),
-        ChangeNotifierProvider(
-          create: (_) => BukuProvider()..muat(),
-        ),
+        ChangeNotifierProvider(create: (_) => AuthProvider()..muat()),
+        ChangeNotifierProvider(create: (_) => BukuProvider()..muat()),
         ChangeNotifierProvider(
           create: (_) => FavoritProvider(Hive.box('favorit')),
         ),
-        ChangeNotifierProvider(
-          create: (_) => ThemeProvider()..muat(),
-        ),
+        ChangeNotifierProvider(create: (_) => ThemeProvider()..muat()),
       ],
       child: const PustakaKitaApp(),
     ),
