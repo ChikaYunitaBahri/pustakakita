@@ -1,4 +1,3 @@
-
 class Buku {
   const Buku({
     required this.id,
@@ -14,17 +13,16 @@ class Buku {
   final String kategori;
   final String? gambar;
 
-  // Mengubah data buku menjadi Map untuk penyimpanan favorit.
   Map<String, dynamic> toMap() => {
-        'id': id,
-        'judul': judul,
-        'penulis': penulis,
-        'kategori': kategori,
-        'gambar': gambar,
-      };
+    'id': id,
+    'judul': judul,
+    'penulis': penulis,
+    'kategori': kategori,
+    'gambar': gambar,
+  };
 
-  // Mengambil data buku dari Map.
   factory Buku.fromMap(Map<dynamic, dynamic> map) {
+
     return Buku(
       id: map['id'] as String,
       judul: map['judul'] as String,
@@ -34,7 +32,6 @@ class Buku {
     );
   }
 
-  // Mengambil data buku dari Google Books API.
   factory Buku.fromJson(Map<String, dynamic> json, {String? kategori}) {
     final v = Map<String, dynamic>.from(
       (json['volumeInfo'] as Map?) ?? <String, dynamic>{},
@@ -57,11 +54,11 @@ class Buku {
     );
   }
 
-  // Mengambil data buku dari Open Library API.
   factory Buku.fromOpenLibrary(
     Map<String, dynamic> json, {
     String? kategori,
   }) {
+
     final penulis = json['author_name'] as List?;
     final coverId = json['cover_i'];
     final key = (json['key'] ?? '').toString();

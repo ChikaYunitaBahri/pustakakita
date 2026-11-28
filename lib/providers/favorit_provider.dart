@@ -1,16 +1,15 @@
-
 import 'package:flutter/foundation.dart';
-import 'package:hive_ce_flutter/hive_flutter.dart';
 
 import '../models/buku.dart';
 
+/// Menyimpan daftar buku favorit di Hive.
+/// Buku disimpan sebagai Map (lewat Buku.toMap) dengan id buku sebagai key.
 class FavoritProvider extends ChangeNotifier {
+  final dynamic _box;
+
   FavoritProvider(this._box);
 
-  final Box _box;
-
-  List<String> get ids =>
-      _box.keys.map((key) => key.toString()).toList();
+  List<String> get ids => _box.keys.map((key) => key.toString()).toList();
 
   bool isFavorit(Buku buku) => _box.containsKey(buku.id);
 
@@ -24,10 +23,15 @@ class FavoritProvider extends ChangeNotifier {
     notifyListeners();
   }
 
+  /// Semua buku favorit. Data di Hive berupa Map, jadi diubah kembali
+  /// menjadi objek Buku. Dipakai oleh halaman Favorit dan badge di tab.
   List<Buku> get semua {
-    return _box.values
-        .whereType<Map>()
-        .map((data) => Buku.fromMap(data))
-        .toList();
+    final hasil = <Buku>[];
+    for (final nilai in _box.values) {
+      if (nilai is Map) {
+        hasil.add(Buku.fromMap(nilai));
+      }
+    }
+    return hasil;
   }
 }
